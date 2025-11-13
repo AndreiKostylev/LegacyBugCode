@@ -1,10 +1,24 @@
 ﻿namespace ClassLegacyLibrary
 {
     public class GeoCalculator
-    {
+    {   
+        private const double EarthRadiusKm = 6371.0;
+        private const double DegreesToRadians = Math.PI / 180.0;
+        private const double KmToMilesFactor = 0.621371;
+        private const double MilesToKmFactor = 1.60934;
+        private const double MetersToFeetFactor = 3.28084;
+        private const double FeetToMetersFactor = 0.3048;
+        private const double HectaresToAcresFactor = 2.47105;
+        private const double AcresToHectaresFactor = 0.404686;
+
+        private const double MinLatitude = -90.0;
+        private const double MaxLatitude = 90.0;
+        private const double MinLongitude = -180.0;
+        private const double MaxLongitude = 180.0;
+
         public double ToRadians(double deg)
         {
-            return deg * Math.PI / 180.0;
+            return deg * DegreesToRadians;
         }
 
         public double GetDistance(double lat1, double lon1, double lat2, double lon2)
@@ -21,7 +35,7 @@
                       Math.Sin(dlon / 2) * Math.Sin(dlon / 2);
             double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
 
-            return 6371 * c; 
+            return EarthRadiusKm * c;
         }
 
         public double GetAzimuth(double lat1, double lon1, double lat2, double lon2)
@@ -42,32 +56,32 @@
 
         public double KmToMiles(double km)
         {
-            return km * 0.621371;
+            return km * KmToMilesFactor;
         }
 
         public double MilesToKm(double miles)
         {
-            return miles * 1.60934;
+            return miles * MilesToKmFactor;
         }
 
         public double MetersToFeet(double m)
         {
-            return m * 3.28084;
+            return m * MetersToFeetFactor;
         }
 
         public double FeetToMeters(double ft)
         {
-            return ft * 0.3048;
+            return ft * FeetToMetersFactor;
         }
 
         public double HectaresToAcres(double ha)
         {
-            return ha * 2.47105;
+            return ha * HectaresToAcresFactor;
         }
 
         public double AcresToHectares(double acres)
         {
-            return acres * 0.404686; 
+            return acres * AcresToHectaresFactor;
         }
 
         public double Convert(string from, string to, double val)
