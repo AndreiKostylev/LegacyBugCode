@@ -10,158 +10,105 @@ namespace GeoLibrary.Client
     {
         static void Main(string[] args)
         {
-
-
-
             var calculator = new GeoCalculator();
-
-            DemonstrateCoordinateCalculations(calculator);
-            DemonstrateLengthConversions(calculator);
-            DemonstrateAreaConversions(calculator);
-            DemonstrateUniversalConverter(calculator);
-            DemonstrateValidationIssues(calculator);
-
-
+            RunTestsWithImprovedOutput(calculator);
 
             Console.WriteLine("\nНажмите любую клавишу для выхода...");
             Console.ReadKey();
         }
 
-        static void DemonstrateCoordinateCalculations(GeoCalculator calculator)
+        static void RunTestsWithImprovedOutput(IGeoCalculator calculator)
         {
+            Console.WriteLine("===GEO CALCULATOR ===\n");
 
+            RunCoordinateTests(calculator);
+            RunConversionTests(calculator as IUnitConverter);
+            RunValidationTests(calculator);
+            RunUniversalConverterTests(calculator);
+        }
+
+        static void RunCoordinateTests(IGeoCalculator calculator)
+        {
+            Console.WriteLine("--- Тесты координат ---");
 
             try
             {
-
-                double moscowLat = 55.7558;
-                double moscowLon = 37.6173;
-                double spbLat = 59.9343;
-                double spbLon = 30.3351;
-
-                double distance = calculator.GetDistance(moscowLat, moscowLon, spbLat, spbLon);
-                double azimuth = calculator.GetAzimuth(moscowLat, moscowLon, spbLat, spbLon);
-
-                Console.WriteLine($"Москва → Санкт-Петербург:");
-                Console.WriteLine($"  Расстояние: {distance:F2} км");
-                Console.WriteLine($"  Азимут: {azimuth:F2}°");
+                double distance = calculator.GetDistance(55.7558, 37.6173, 59.9343, 30.3351);
+                Console.WriteLine($"✓ Расстояние Москва-СПб: {distance:F1} км");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Ошибка при расчете координат: {ex.Message}");
+                Console.WriteLine($"✗ Ошибка расчета расстояния: {ex.Message}");
             }
-
-            Console.WriteLine();
         }
 
-        static void DemonstrateLengthConversions(GeoCalculator calculator)
+        static void RunConversionTests(IUnitConverter converter)
         {
+            if (converter == null) return;
 
+            Console.WriteLine("\n--- Тесты конвертации ---");
 
             try
             {
-                double kilometers = 100;
-                double meters = 1000;
+                double metersToFeet = converter.MetersToFeet(1000);
+                double feetToMeters = converter.FeetToMeters(3280.84);
+                Console.WriteLine($"✓ 1000 м = {metersToFeet:F2} футов");
+                Console.WriteLine($"✓ 3280.84 футов = {feetToMeters:F1} м");
 
-                double kilometersToMiles = calculator.KmToMiles(kilometers);
-                double metersToFeet = calculator.MetersToFeet(meters);
-
-                Console.WriteLine($"{kilometers} км = {kilometersToMiles:F2} миль");
-                Console.WriteLine($"{meters} метров = {metersToFeet:F2} футов");
-
-
-                double milesToKm = calculator.MilesToKm(kilometersToMiles);
-                double feetToMeters = calculator.FeetToMeters(metersToFeet);
-
-                Console.WriteLine($"Обратная проверка:");
-                Console.WriteLine($"  {kilometersToMiles:F2} миль = {milesToKm:F2} км");
-                Console.WriteLine($"  {metersToFeet:F2} футов = {feetToMeters:F2} метров");
+                double hectaresToAcres = converter.HectaresToAcres(50);
+                double acresToHectares = converter.AcresToHectares(123.55);
+                Console.WriteLine($"✓ 50 га = {hectaresToAcres:F2} акров");
+                Console.WriteLine($"✓ 123.55 акров = {acresToHectares:F1} га");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Ошибка при конвертации длины: {ex.Message}");
+                Console.WriteLine($"✗ Ошибка конвертации: {ex.Message}");
             }
-
-            Console.WriteLine();
         }
 
-        static void DemonstrateAreaConversions(GeoCalculator calculator)
+        static void RunValidationTests(IGeoCalculator calculator)
         {
-
+            Console.WriteLine("\n--- Тесты валидации ---");
 
             try
             {
-                double hectares = 50;
-                double acres = calculator.HectaresToAcres(hectares);
-                double backToHectares = calculator.AcresToHectares(acres);
-
-                Console.WriteLine($"{hectares} гектаров = {acres:F2} акров");
-                Console.WriteLine($"Обратная проверка:");
-                Console.WriteLine($"  {acres:F2} акров = {backToHectares:F2} гектаров");
+                calculator.GetDistance(200, 500, 100, 200);
+                Console.WriteLine("✗ Невалидные координаты приняты!");
             }
-            catch (Exception ex)
+            catch (ArgumentOutOfRangeException ex)
             {
-                Console.WriteLine($"Ошибка при конвертации площади: {ex.Message}");
+                Console.WriteLine($"✓ Валидация координат работает: {ex.ParamName}");
             }
 
-            Console.WriteLine();
+            try
+            {
+                (calculator as IUnitConverter)?.KmToMiles(-100);
+                Console.WriteLine("✗ Отрицательные значения приняты!");
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                Console.WriteLine($"✓ Валидация отрицательных значений работает: {ex.ParamName}");
+            }
         }
 
-        static void DemonstrateUniversalConverter(GeoCalculator calculator)
+        static void RunUniversalConverterTests(IGeoCalculator calculator)
         {
-
+            Console.WriteLine("\n--- Тесты универсального конвертера ---");
 
             try
             {
                 double kmToMiles = calculator.Convert("km", "miles", 100);
-                double hectaresToAcres = calculator.Convert("hectares", "acres", 10);
+                double metersToFeet = calculator.Convert("meters", "feet", 1000);
+                Console.WriteLine($"✓ Универсальный конвертер: 100 км = {kmToMiles:F3} миль");
+                Console.WriteLine($"✓ Универсальный конвертер: 1000 м = {metersToFeet:F2} футов");
 
-                Console.WriteLine($"100 км → {kmToMiles:F2} миль ");
-                Console.WriteLine($"10 гектаров → {hectaresToAcres:F2} акров ");
-
-
-                Console.WriteLine("Попытка неизвестной конвертации...");
-                double unknownConversion = calculator.Convert("unknown", "miles", 100);
+                double uppercaseResult = calculator.Convert("KM", "MILES", 100);
+                Console.WriteLine($"✓ Регистронезависимость: {uppercaseResult:F3} миль");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Ошибка при универсальной конвертации: {ex.Message}");
+                Console.WriteLine($"✗ Ошибка универсального конвертера: {ex.Message}");
             }
-
-            Console.WriteLine();
         }
-
-        static void DemonstrateValidationIssues(GeoCalculator calculator)
-        {
-
-
-            try
-            {
-
-                Console.WriteLine("Тест с невалидными координатами (широта 200°):");
-                double invalidDistance = calculator.GetDistance(200, 500, 100, 200);
-                Console.WriteLine($"  Результат: {invalidDistance:F2} км ");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"  Ошибка: {ex.Message}");
-            }
-
-            try
-            {
-
-                Console.WriteLine("Тест с отрицательными значениями:");
-                double negativeResult = calculator.KmToMiles(-100);
-                Console.WriteLine($"  Результат: {negativeResult:F2} ");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"  Ошибка: {ex.Message}");
-            }
-
-            Console.WriteLine();
-        }
-
-
     }
 }

@@ -1,19 +1,48 @@
 ﻿namespace ClassLegacyLibrary
 {
-    public class GeoCalculator
-    {
-        public double ToRadians(double deg)
+    public class GeoCalculator : IGeoCalculator, IUnitConverter
+    {   
+        private const double EarthRadiusKm = 6371.0;
+        private const double DegreesToRadians = Math.PI / 180.0;
+        private const double KmToMilesFactor = 0.621371;
+        private const double MilesToKmFactor = 1.60934;
+        private const double MetersToFeetFactor = 3.28084;
+        private const double FeetToMetersFactor = 0.3048;
+        private const double HectaresToAcresFactor = 2.47105;
+        private const double AcresToHectaresFactor = 0.404686;
+
+        private const double MinLatitude = -90.0;
+        private const double MaxLatitude = 90.0;
+        private const double MinLongitude = -180.0;
+        private const double MaxLongitude = 180.0;
+
+        private void ValidateCoordinate(double latitude, double longitude, string paramName)
         {
-            return deg * 0.017453292519943295;
+            if (latitude < MinLatitude || latitude > MaxLatitude)
+                throw new ArgumentOutOfRangeException(nameof(latitude),
+                    $"Широта должна быть в диапазоне [{MinLatitude}, {MaxLatitude}]");
+
+            if (longitude < MinLongitude || longitude > MaxLongitude)
+                throw new ArgumentOutOfRangeException(nameof(longitude),
+                    $"Долгота должна быть в диапазоне [{MinLongitude}, {MaxLongitude}]");
+        }
+
+        private void ValidatePositive(double value, string paramName)
+        {
+            if (value < 0)
+                throw new ArgumentOutOfRangeException(paramName,
+                    $"{paramName} не может быть отрицательным");
         }
 
         public double GetDistance(double lat1, double lon1, double lat2, double lon2)
         {
-            // БАГ 1: Отсутствует проверка валидности координат
-            double rlat1 = lat1 * 0.017453292519943295;
-            double rlon1 = lon1 * 0.017453292519943295;
-            double rlat2 = lat2 * 0.017453292519943295;
-            double rlon2 = lon2 * 0.017453292519943295;
+            ValidateCoordinate(lat1, lon1, "координат точки 1");
+            ValidateCoordinate(lat2, lon2, "координат точки 2");
+
+            double rlat1 = ToRadians(lat1);
+            double rlon1 = ToRadians(lon1);
+            double rlat2 = ToRadians(lat2);
+            double rlon2 = ToRadians(lon2);
 
             double dlat = rlat2 - rlat1;
             double dlon = rlon2 - rlon1;
@@ -22,12 +51,14 @@
                       Math.Sin(dlon / 2) * Math.Sin(dlon / 2);
             double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
 
-            // БАГ 2: Неправильный радиус Земли (должен быть 6371, а не 6378)
-            return 6378 * c;
+            return EarthRadiusKm * c;
         }
 
         public double GetAzimuth(double lat1, double lon1, double lat2, double lon2)
         {
+            ValidateCoordinate(lat1, lon1, "координат точки 1");
+            ValidateCoordinate(lat2, lon2, "координат точки 2");
+
             double rlat1 = ToRadians(lat1);
             double rlon1 = ToRadians(lon1);
             double rlat2 = ToRadians(lat2);
@@ -38,65 +69,79 @@
             double x = Math.Cos(rlat1) * Math.Sin(rlat2) -
                       Math.Sin(rlat1) * Math.Cos(rlat2) * Math.Cos(dlon);
 
-            // БАГ 3: Неправильная функция арктангенса
-            double az = Math.Atan(x / y); // Должно быть Math.Atan2(y, x)
+            double az = Math.Atan2(y, x);
             return (az * 180 / Math.PI + 360) % 360;
         }
 
         public double KmToMiles(double km)
         {
-            // БАГ 4: Отсутствует проверка на отрицательные значения
-            return km * 0.621371;
+            ValidatePositive(km, nameof(km));
+            return km * KmToMilesFactor;
         }
 
         public double MilesToKm(double miles)
         {
-            return miles * 1.60934;
+            ValidatePositive(miles, nameof(miles));
+            return miles * MilesToKmFactor;
         }
 
-        public double MetersToFeet(double m)
+        public double MetersToFeet(double meters)
         {
-            return m * 3.28084;
+            ValidatePositive(meters, nameof(meters));
+            return meters * MetersToFeetFactor;
         }
 
-        public double FeetToMeters(double ft)
+        public double FeetToMeters(double feet)
         {
-            // БАГ 5: Используется коэффициент для обратной конвертации
-            return ft * 3.28084; // Должно быть return ft * 0.3048;
+            ValidatePositive(feet, nameof(feet));
+            return feet * FeetToMetersFactor;
         }
 
-        public double HectaresToAcres(double ha)
+        public double HectaresToAcres(double hectares)
         {
-            return ha * 2.47105;
+            ValidatePositive(hectares, nameof(hectares));
+            return hectares * HectaresToAcresFactor;
         }
 
         public double AcresToHectares(double acres)
         {
-            return acres * 0.404686;
+            ValidatePositive(acres, nameof(acres));
+            return acres * AcresToHectaresFactor;
+        }
+
+        // Вспомогательные публичные методы
+        public double ToRadians(double deg)
+        {
+            return deg * DegreesToRadians;
         }
 
         public double Convert(string from, string to, double val)
         {
-            // БАГ 6: Нечувствительное к регистру сравнение с ошибкой
-            if (from.ToLower() == "km" && to.ToLower() == "miles")
+            ValidatePositive(val, nameof(val));
+
+            if (string.IsNullOrWhiteSpace(from))
+                throw new ArgumentException("Единица измерения 'from' не может быть пустой", nameof(from));
+
+            if (string.IsNullOrWhiteSpace(to))
+                throw new ArgumentException("Единица измерения 'to' не может быть пустой", nameof(to));
+
+            string fromLower = from.ToLower();
+            string toLower = to.ToLower();
+
+            if (fromLower == "km" && toLower == "miles")
                 return KmToMiles(val);
-            else if (from.ToLower() == "miles" && to.ToLower() == "km")
+            else if (fromLower == "miles" && toLower == "km")
                 return MilesToKm(val);
-            else if (from.ToLower() == "meters" && to == "feet") // Одна строка без ToLower()
+            else if (fromLower == "meters" && toLower == "feet")
                 return MetersToFeet(val);
-            else if (from.ToLower() == "feet" && to.ToLower() == "meters")
+            else if (fromLower == "feet" && toLower == "meters")
                 return FeetToMeters(val);
-            else if (from.ToLower() == "hectares" && to.ToLower() == "acres")
+            else if (fromLower == "hectares" && toLower == "acres")
                 return HectaresToAcres(val);
-            else if (from.ToLower() == "acres" && to.ToLower() == "hectares")
+            else if (fromLower == "acres" && toLower == "hectares")
                 return AcresToHectares(val);
             else
-                throw new Exception("Unknown conversion");
-        }
-
-        public double SomeUnusedMethod(double x)
-        {
-            return x * 2;
+                throw new ArgumentException($"Неизвестная конвертация: {from} -> {to}");
         }
     }
 }
