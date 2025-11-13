@@ -16,6 +16,24 @@
         private const double MinLongitude = -180.0;
         private const double MaxLongitude = 180.0;
 
+        private void ValidateCoordinate(double latitude, double longitude, string paramName)
+        {
+            if (latitude < MinLatitude || latitude > MaxLatitude)
+                throw new ArgumentOutOfRangeException(nameof(latitude),
+                    $"Широта должна быть в диапазоне [{MinLatitude}, {MaxLatitude}]");
+
+            if (longitude < MinLongitude || longitude > MaxLongitude)
+                throw new ArgumentOutOfRangeException(nameof(longitude),
+                    $"Долгота должна быть в диапазоне [{MinLongitude}, {MaxLongitude}]");
+        }
+
+        private void ValidatePositive(double value, string paramName)
+        {
+            if (value < 0)
+                throw new ArgumentOutOfRangeException(paramName,
+                    $"{paramName} не может быть отрицательным");
+        }
+
         public double ToRadians(double deg)
         {
             return deg * DegreesToRadians;
@@ -23,6 +41,9 @@
 
         public double GetDistance(double lat1, double lon1, double lat2, double lon2)
         {
+            ValidateCoordinate(lat1, lon1, "координат точки 1");
+            ValidateCoordinate(lat2, lon2, "координат точки 2");
+
             double rlat1 = ToRadians(lat1);
             double rlon1 = ToRadians(lon1);
             double rlat2 = ToRadians(lat2);
@@ -40,6 +61,9 @@
 
         public double GetAzimuth(double lat1, double lon1, double lat2, double lon2)
         {
+            ValidateCoordinate(lat1, lon1, "координат точки 1");
+            ValidateCoordinate(lat2, lon2, "координат точки 2");
+
             double rlat1 = ToRadians(lat1);
             double rlon1 = ToRadians(lon1);
             double rlat2 = ToRadians(lat2);
@@ -50,42 +74,56 @@
             double x = Math.Cos(rlat1) * Math.Sin(rlat2) -
                       Math.Sin(rlat1) * Math.Cos(rlat2) * Math.Cos(dlon);
 
-            double az = Math.Atan2(y, x); 
+            double az = Math.Atan2(y, x);
             return (az * 180 / Math.PI + 360) % 360;
         }
 
         public double KmToMiles(double km)
         {
+            ValidatePositive(km, nameof(km));
             return km * KmToMilesFactor;
         }
 
         public double MilesToKm(double miles)
         {
+            ValidatePositive(miles, nameof(miles));
             return miles * MilesToKmFactor;
         }
 
         public double MetersToFeet(double m)
         {
+            ValidatePositive(m, nameof(m));
             return m * MetersToFeetFactor;
         }
 
         public double FeetToMeters(double ft)
         {
+            ValidatePositive(ft, nameof(ft));
             return ft * FeetToMetersFactor;
         }
 
         public double HectaresToAcres(double ha)
         {
+            ValidatePositive(ha, nameof(ha));
             return ha * HectaresToAcresFactor;
         }
 
         public double AcresToHectares(double acres)
         {
+            ValidatePositive(acres, nameof(acres));
             return acres * AcresToHectaresFactor;
         }
 
         public double Convert(string from, string to, double val)
         {
+            ValidatePositive(val, nameof(val));
+
+            if (string.IsNullOrWhiteSpace(from))
+                throw new ArgumentException("Единица измерения 'from' не может быть пустой", nameof(from));
+
+            if (string.IsNullOrWhiteSpace(to))
+                throw new ArgumentException("Единица измерения 'to' не может быть пустой", nameof(to));
+
             string fromLower = from.ToLower();
             string toLower = to.ToLower();
 
@@ -93,7 +131,7 @@
                 return KmToMiles(val);
             else if (fromLower == "miles" && toLower == "km")
                 return MilesToKm(val);
-            else if (fromLower == "meters" && toLower == "feet") 
+            else if (fromLower == "meters" && toLower == "feet")
                 return MetersToFeet(val);
             else if (fromLower == "feet" && toLower == "meters")
                 return FeetToMeters(val);
@@ -102,7 +140,7 @@
             else if (fromLower == "acres" && toLower == "hectares")
                 return AcresToHectares(val);
             else
-                throw new Exception("Unknown conversion");
+                throw new ArgumentException($"Неизвестная конвертация: {from} -> {to}");
         }
 
         public double SomeUnusedMethod(double x)
