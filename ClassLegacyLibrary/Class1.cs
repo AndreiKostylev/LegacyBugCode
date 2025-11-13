@@ -1,6 +1,6 @@
 ﻿namespace ClassLegacyLibrary
 {
-    public class GeoCalculator
+    public class GeoCalculator : IGeoCalculator, IUnitConverter
     {   
         private const double EarthRadiusKm = 6371.0;
         private const double DegreesToRadians = Math.PI / 180.0;
@@ -32,11 +32,6 @@
             if (value < 0)
                 throw new ArgumentOutOfRangeException(paramName,
                     $"{paramName} не может быть отрицательным");
-        }
-
-        public double ToRadians(double deg)
-        {
-            return deg * DegreesToRadians;
         }
 
         public double GetDistance(double lat1, double lon1, double lat2, double lon2)
@@ -90,28 +85,34 @@
             return miles * MilesToKmFactor;
         }
 
-        public double MetersToFeet(double m)
+        public double MetersToFeet(double meters)
         {
-            ValidatePositive(m, nameof(m));
-            return m * MetersToFeetFactor;
+            ValidatePositive(meters, nameof(meters));
+            return meters * MetersToFeetFactor;
         }
 
-        public double FeetToMeters(double ft)
+        public double FeetToMeters(double feet)
         {
-            ValidatePositive(ft, nameof(ft));
-            return ft * FeetToMetersFactor;
+            ValidatePositive(feet, nameof(feet));
+            return feet * FeetToMetersFactor;
         }
 
-        public double HectaresToAcres(double ha)
+        public double HectaresToAcres(double hectares)
         {
-            ValidatePositive(ha, nameof(ha));
-            return ha * HectaresToAcresFactor;
+            ValidatePositive(hectares, nameof(hectares));
+            return hectares * HectaresToAcresFactor;
         }
 
         public double AcresToHectares(double acres)
         {
             ValidatePositive(acres, nameof(acres));
             return acres * AcresToHectaresFactor;
+        }
+
+        // Вспомогательные публичные методы
+        public double ToRadians(double deg)
+        {
+            return deg * DegreesToRadians;
         }
 
         public double Convert(string from, string to, double val)
@@ -141,11 +142,6 @@
                 return AcresToHectares(val);
             else
                 throw new ArgumentException($"Неизвестная конвертация: {from} -> {to}");
-        }
-
-        public double SomeUnusedMethod(double x)
-        {
-            return x * 2;
         }
     }
 }
